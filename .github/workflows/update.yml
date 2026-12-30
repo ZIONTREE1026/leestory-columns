@@ -1,0 +1,22 @@
+name: 대구신문 칼럼 확인
+on:
+  schedule:
+    - cron: '20 0,13 * * *'   # 한국 시각 오전 9시 20분, 밤 10시 20분
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: node update.mjs
+      # 깃허브는 60일 동안 바뀐 것이 없는 공개 저장소의 자동 실행을 끈다. 달마다 날짜를 한 번 적어 둔다.
+      - run: date -u +%Y-%m > checked.txt
+      - run: |
+          git add columns.json checked.txt
+          if ! git diff --cached --quiet; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit -m "칼럼 확인" && git push
+          fi
